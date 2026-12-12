@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neural Defend — AI Voice &amp; Deepfake Detection</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FAF9F5;
+      --grid-line: rgba(27, 67, 50, 0.055);
+      --forest: #1B4332;
+      --forest-dark: #122E22;
+      --sage: #2D6A4F;
+      --mint-soft: #E8F3EC;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-cream);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 36px 36px;
+      color: #1A1F1C;
+    }
+    .font-serif-display {
+      font-family: 'Instrument Serif', Georgia, serif;
+    }
+    .nav-link.active {
+      color: var(--forest);
+      font-weight: 600;
+      border-bottom: 2px solid var(--forest);
+    }
+    .pulse-ring {
+      animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-[#1B4332] text-white px-4 py-3 shadow-xl border border-emerald-700/40 text-sm flex items-center gap-3">
+    <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-msg">Action completed.</span>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 bg-[#FAF9F5]/95 backdrop-blur border-b border-[#1B4332]/15">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <button type="button" data-nav="home" class="flex items-center gap-2.5 text-left group shrink-0">
+        <!-- Neural Defend Geometric N Logo -->
+        <svg class="w-9 h-9 text-[#1B4332] shrink-0" viewBox="0 0 64 64" fill="none" aria-label="Neural Defend Logo">
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#1B4332" />
+          <path d="M17 48V17.5C17 16.6 18.1 16.2 18.7 16.9L45.3 47.1C45.9 47.8 47 47.4 47 46.5V16" stroke="#FAF9F5" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M17 16H31" stroke="#74C69D" stroke-width="4.5" stroke-linecap="round" />
+        </svg>
+        <div class="leading-tight">
+          <span class="block text-base font-bold tracking-tight text-[#122E22]">Neural Defend</span>
+          <span class="block text-[10px] uppercase tracking-widest text-[#2D6A4F] font-semibold">Trust Infrastructure</span>
+        </div>
+      </button>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden lg:flex items-center gap-5 text-sm text-slate-700">
+        <button type="button" data-nav="home" class="nav-link active py-1 hover:text-[#1B4332] transition">Home</button>
+        <button type="button" data-nav="threat-intel" class="nav-link py-1 hover:text-[#1B4332] transition flex items-center gap-1.5">
+          <span>Threat Intel</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-red-100 text-red-700">3</span>
+        </button>
+        <button type="button" data-nav="individual" class="nav-link py-1 hover:text-[#1B4332] transition">Individual Protection</button>
+        <button type="button" data-nav="fintech" class="nav-link py-1 hover:text-[#1B4332] transition">Fintech Security</button>
+        <button type="button" data-nav="how-it-works" class="nav-link py-1 hover:text-[#1B4332] transition">How It Works</button>
+        <button type="button" data-nav="live-demo" class="nav-link py-1 hover:text-[#1B4332] transition">Live Simulation</button>
+        <button type="button" data-scroll-reviews="true" class="py-1 hover:text-[#1B4332] transition">People Reviews</button>
+      </nav>
+
+      <!-- Auth & Mobile Menu -->
+      <div class="flex items-center gap-2.5">
+        <span id="user-badge" class="hidden text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-[#1B4332]">Demo User</span>
+        <button type="button" id="header-login-btn" data-nav="login" class="hidden sm:inline-flex px-3.5 py-1.5 text-sm font-medium text-[#1B4332] border border-[#1B4332]/30 rounded-lg hover:bg-[#1B4332]/5 transition">Login</button>
+        <button type="button" id="header-cta-btn" data-nav="fintech" class="px-3.5 py-1.5 text-sm font-semibold bg-[#1B4332] text-white rounded-lg hover:bg-[#122E22] transition shadow-sm">Get Started</button>
+        <button type="button" id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg border border-[#1B4332]/20 text-[#1B4332]" aria-label="Toggle Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-nav" class="hidden lg:hidden border-t border-[#1B4332]/10 bg-[#FAF9F5] px-4 py-3 space-y-1.5 text-sm">
+      <button type="button" data-nav="home" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-[#1B4332]/5 font-medium">Home</button>
+      <button type="button" data-nav="threat-intel" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-[#1B4332]/5 font-medium text-red-700">Threat Intel (Why Neural Defend)</button>
+      <button type="button" data-nav="individual" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-[#1B4332]/5 font-medium">Individual Protection</button>
+      <button type="button" data-nav="fintech" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-[#1B4332]/5 font-medium">Fintech Security</button>
+      <button type="button" data-nav="how-it-works" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-[#1B4332]/5 font-medium">How It Works</button>
+      <button type="button" data-nav="live-demo" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-[#1B4332]/5 font-medium">Live Simulation</button>
+      <button type="button" data-scroll-reviews="true" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-[#1B4332]/5 font-medium">People Reviews</button>
+      <button type="button" data-nav="login" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-[#1B4332]/5 font-medium">Login / Sign Up</button>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home" class="view-section">
+      <!-- Hero -->
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-14 text-center">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E8F3EC] border border-[#1B4332]/20 text-xs font-semibold text-[#1B4332] mb-6">
+          <span class="w-2 h-2 rounded-full bg-emerald-600 pulse-ring"></span>
+          Listen closely. Verify first. &bull; #1 on Podonos Audio Deepfake Benchmark (99.93%)
+        </div>
+
+        <h1 class="font-serif-display text-4xl sm:text-6xl text-[#122E22] tracking-tight leading-[1.08] max-w-4xl mx-auto">
+          Your Voice Is Your Identity. <span class="italic text-[#2D6A4F]">Protect It</span> with Neural Defend.
+        </h1>
+
+        <p class="mt-5 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+          Detect AI-generated voice impersonation, cloned executive calls, and deepfake video-KYC attacks in <strong>under 200 ms</strong> before fraudsters compromise your accounts or treasury.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+          <button type="button" data-nav="individual" class="px-6 py-3 rounded-xl bg-[#1B4332] text-white font-semibold text-sm hover:bg-[#122E22] transition shadow-md">
+            Protect Yourself
+          </button>
+          <button type="button" data-nav="fintech" class="px-6 py-3 rounded-xl bg-white text-[#1B4332] border border-[#1B4332]/30 font-semibold text-sm hover:bg-[#E8F3EC] transition">
+            Explore Fintech Security
+          </button>
+          <button type="button" data-nav="live-demo" class="px-5 py-3 rounded-xl text-[#1B4332] font-semibold text-sm hover:underline flex items-center gap-1.5">
+            <span>Watch a live simulation</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+
+        <!-- Benchmark & Compliance Strip -->
+        <div class="mt-10 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto text-left">
+          <div class="bg-white/90 border border-[#1B4332]/15 rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#2D6A4F]">Podonos #1</div>
+            <div class="text-2xl font-bold text-[#122E22] mt-1">99.93%</div>
+            <div class="text-xs text-slate-600 mt-0.5">ARCAS 290M &amp; 90M accuracy</div>
+          </div>
+          <div class="bg-white/90 border border-[#1B4332]/15 rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#2D6A4F]">Real-Time</div>
+            <div class="text-2xl font-bold text-[#122E22] mt-1">&lt; 200 ms</div>
+            <div class="text-xs text-slate-600 mt-0.5">Live call &amp; stream latency</div>
+          </div>
+          <div class="bg-white/90 border border-[#1B4332]/15 rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#2D6A4F]">Integration</div>
+            <div class="text-2xl font-bold text-[#122E22] mt-1">2 Lines</div>
+            <div class="text-xs text-slate-600 mt-0.5">Deploy in under 24 hours</div>
+          </div>
+          <div class="bg-white/90 border border-[#1B4332]/15 rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#2D6A4F]">Certified</div>
+            <div class="text-lg font-bold text-[#122E22] mt-1">SOC 2 Type II</div>
+            <div class="text-xs text-slate-600 mt-0.5">ISO 27001 / 27701 / 42001</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Waveform Divider -->
+      <div class="max-w-5xl mx-auto px-4 py-2">
+        <div class="h-12 flex items-center justify-center gap-1 opacity-70" aria-hidden="true">
+          <span class="w-1 h-3 bg-[#1B4332]/40 rounded-full"></span>
+          <span class="w-1 h-6 bg-[#1B4332]/60 rounded-full"></span>
+          <span class="w-1 h-9 bg-[#1B4332] rounded-full"></span>
+          <span class="w-1 h-5 bg-[#2D6A4F] rounded-full"></span>
+          <span class="w-1 h-10 bg-[#1B4332] rounded-full"></span>
+          <span class="w-1 h-7 bg-[#2D6A4F] rounded-full"></span>
+          <span class="w-1 h-4 bg-[#1B4332]/50 rounded-full"></span>
+          <span class="w-1 h-8 bg-[#1B4332] rounded-full"></span>
+          <span class="w-1 h-5 bg-[#2D6A4F] rounded-full"></span>
+          <span class="w-1 h-3 bg-[#1B4332]/40 rounded-full"></span>
+        </div>
+      </div>
+
+      <!-- 4 Core Capability Cards -->
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="bg-white rounded-2xl border border-[#1B4332]/15 p-6 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-[#E8F3EC] text-[#1B4332] flex items-center justify-center font-bold mb-4">01</div>
+            <h3 class="font-semibold text-[#122E22] text-base">AI Voice Detection</h3>
+            <p class="text-sm text-slate-600 mt-2">Check recordings and live calls for synthetic speech, vocoder artifacts, and voice conversion.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-[#1B4332]/15 p-6 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-[#E8F3EC] text-[#1B4332] flex items-center justify-center font-bold mb-4">02</div>
+            <h3 class="font-semibold text-[#122E22] text-base">Voice Impersonation Prevention</h3>
+            <p class="text-sm text-slate-600 mt-2">Pause and verify before approving urgent wire transfers, credential resets, or policy changes.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-[#1B4332]/15 p-6 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-[#E8F3EC] text-[#1B4332] flex items-center justify-center font-bold mb-4">03</div>
+            <h3 class="font-semibold text-[#122E22] text-base">Security Analytics</h3>
+            <p class="text-sm text-slate-600 mt-2">Receive unified risk scores with signal-level forensic evidence for compliance and audit trails.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-[#1B4332]/15 p-6 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-[#E8F3EC] text-[#1B4332] flex items-center justify-center font-bold mb-4">04</div>
+            <h3 class="font-semibold text-[#122E22] text-base">Enterprise Protection</h3>
+            <p class="text-sm text-slate-600 mt-2">Authorized 48-hour simulated attack testing for fintechs, plus NeuroVerify &amp; NeuroCall APIs.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEWS / THREAT INTELLIGENCE SECTION ON HOME -->
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+        <div class="bg-white rounded-3xl border border-[#1B4332]/20 p-6 sm:p-10 shadow-sm">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-semibold uppercase tracking-wider mb-3">
+                Real-World Risk Briefing
+              </span>
+              <h2 class="font-serif-display text-3xl sm:text-4xl text-[#122E22]">
+                What Can Happen If You Don't Use Neural Defend
+              </h2>
+              <p class="text-sm sm:text-base text-slate-600 mt-2 max-w-2xl">
+                Without real-time deepfake and voice-cloning detection, organizations face multi-million-dollar wire fraud, helpdesk vishing breaches, and bypassed video-KYC checks.
+              </p>
+            </div>
+            <button type="button" data-nav="threat-intel" class="shrink-0 px-4 py-2 rounded-xl bg-[#1B4332] text-white text-sm font-semibold hover:bg-[#122E22] transition">
+              Explore Full Threat Feed &rarr;
+            </button>
+          </div>
+
+          <!-- Home Preview Cards -->
+          <div id="home-news-grid" class="mt-8 grid lg:grid-cols-3 gap-6"></div>
+        </div>
+      </div>
+
+      <!-- PEOPLE REVIEWS & REAL-WORLD PERSPECTIVES -->
+      <div id="home-reviews-section" class="max-w-6xl mx-auto px-4 sm:px-6 pb-16 pt-4">
+        <div class="bg-white rounded-3xl border border-[#1B4332]/20 p-6 sm:p-10 shadow-sm">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-[#E8F3EC] border border-[#1B4332]/20 text-[#1B4332] text-xs font-semibold uppercase tracking-wider mb-3">
+                People Reviews &amp; Industry Voices
+              </span>
+              <h2 class="font-serif-display text-3xl sm:text-4xl text-[#122E22]">
+                Why People &amp; Leaders Demand Neural Defend
+              </h2>
+              <p class="text-sm sm:text-base text-slate-600 mt-2 max-w-2xl">
+                Real experiences from executives, retail banking victims, fintech customers, and risk leaders—showing the cost of legacy checks and how Neural Defend closes the gap.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-review-filter="all" class="review-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#1B4332] text-white transition">All (6)</button>
+              <button type="button" data-review-filter="Enterprise" class="review-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#FAF9F5] border border-slate-300 text-slate-700 hover:border-[#1B4332] transition">Enterprise &amp; Risk</button>
+              <button type="button" data-review-filter="Retail" class="review-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#FAF9F5] border border-slate-300 text-slate-700 hover:border-[#1B4332] transition">Retail &amp; NBFCs</button>
+              <button type="button" data-review-filter="FinTech" class="review-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#FAF9F5] border border-slate-300 text-slate-700 hover:border-[#1B4332] transition">Neo-Banks &amp; IAM</button>
+            </div>
+          </div>
+
+          <div id="people-reviews-grid" class="mt-8 grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: THREAT INTEL (DEDICATED NEWS PAGE) ==================== -->
+    <section id="view-threat-intel" class="view-section hidden">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+        <div class="max-w-3xl">
+          <span class="inline-block px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-semibold uppercase tracking-wider mb-3">
+            Threat Intelligence &amp; Incident Reports
+          </span>
+          <h1 class="font-serif-display text-4xl sm:text-5xl text-[#122E22]">
+            What Can Happen If You Don't Use Neural Defend
+          </h1>
+          <p class="mt-3 text-slate-600 text-base">
+            Documented real-world AI voice-cloning and deepfake incidents across banking, hedge funds, and FinTech onboarding—and the exact Neural Defend controls that stop them.
+          </p>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="mt-7 flex flex-wrap items-center gap-2">
+          <button type="button" data-news-filter="all" class="news-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-[#1B4332] text-white transition">All Incidents (3)</button>
+          <button type="button" data-news-filter="Corporate Fraud" class="news-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:border-[#1B4332] transition">Corporate Fraud</button>
+          <button type="button" data-news-filter="Institutional" class="news-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:border-[#1B4332] transition">Institutional &amp; Vishing</button>
+          <button type="button" data-news-filter="FinTech" class="news-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:border-[#1B4332] transition">FinTech &amp; Video-KYC</button>
+        </div>
+
+        <!-- Full Detailed Articles -->
+        <div id="full-news-list" class="mt-8 space-y-6"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: INDIVIDUAL PROTECTION ==================== -->
+    <section id="view-individual" class="view-section hidden">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+        <div class="text-center max-w-2xl mx-auto">
+          <span class="text-xs font-semibold uppercase tracking-widest text-[#2D6A4F]">Individual Protection</span>
+          <h1 class="font-serif-display text-4xl sm:text-5xl text-[#122E22] mt-2">Verify Your Voice. Stay Protected.</h1>
+          <p class="mt-3 text-slate-600 text-sm sm:text-base">
+            For individuals and small businesses. Sign in and upload at least ten recordings. Your first 10 checks are free, then subscribe for a $99 30-day plan.
+          </p>
+        </div>
+
+        <!-- Upload Area (Gated or Unlocked) -->
+        <div class="mt-10 relative bg-white rounded-3xl border border-[#1B4332]/20 p-6 sm:p-10 shadow-sm overflow-hidden">
+          <!-- Auth Lock Overlay -->
+          <div id="individual-lock-overlay" class="absolute inset-0 z-10 bg-[#FAF9F5]/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-[#1B4332] text-white flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+            </div>
+            <h3 class="text-xl font-bold text-[#122E22]">Login or Sign Up to unlock Neural Defend Voice Verification</h3>
+            <p class="text-sm text-slate-600 mt-1.5 max-w-md">Your first 10 checks are free. Sign in with your account or try an instant demo session.</p>
+            <div class="mt-5 flex flex-wrap justify-center gap-3">
+              <button type="button" data-nav="login" class="px-5 py-2.5 rounded-xl bg-[#1B4332] text-white text-sm font-semibold hover:bg-[#122E22] transition">Login / Sign Up</button>
+              <button type="button" id="quick-demo-unlock-btn" class="px-5 py-2.5 rounded-xl bg-white border border-[#1B4332]/30 text-[#1B4332] text-sm font-semibold hover:bg-[#E8F3EC] transition">Unlock Demo Session</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 border-b border-slate-200">
+            <div>
+              <h2 class="font-semibold text-lg text-[#122E22]">Upload Recordings (Minimum 10 Call Recordings)</h2>
+              <p class="text-xs text-slate-500">Supports WAV, MP3, M4A, OGG &bull; Powered by ARCAS 290M</p>
+            </div>
+            <span id="checks-remaining-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#E8F3EC] text-[#1B4332]">10 Free Checks Left</span>
+          </div>
+
+          <div class="mt-6 border-2 border-dashed border-[#1B4332]/25 rounded-2xl p-8 text-center bg-[#FAF9F5]">
+            <p class="text-sm font-medium text-slate-700">Drag and drop call recordings here, or run a sample batch scan</p>
+            <div class="mt-4 flex flex-wrap justify-center gap-3">
+              <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-[#1B4332] text-white text-sm font-semibold hover:bg-[#122E22] transition">
+                <span>Select Audio Files</span>
+                <input type="file" id="audio-file-input" multiple accept="audio/*" class="hidden" />
+              </label>
+              <button type="button" id="run-sample-scan-btn" class="px-4 py-2.5 rounded-xl bg-white border border-[#1B4332]/30 text-[#1B4332] text-sm font-semibold hover:bg-[#E8F3EC] transition">
+                Scan Sample Call Recording
+              </button>
+            </div>
+          </div>
+
+          <!-- Scan Result Box -->
+          <div id="individual-scan-result" class="hidden mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">ARCAS 290M Analysis Result</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">Synthetic Voice Detected (99.4%)</span>
+            </div>
+            <p class="text-sm text-slate-700 mt-2">
+              Detected vocoder phase uniformity and missing natural breath intervals consistent with real-time voice conversion. Recommend verifying caller identity via out-of-band callback.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINTECH SECURITY ==================== -->
+    <section id="view-fintech" class="view-section hidden">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+        <div class="grid lg:grid-cols-12 gap-10 items-start">
+          <div class="lg:col-span-6">
+            <span class="text-xs font-semibold uppercase tracking-widest text-[#2D6A4F]">For Fintech Companies</span>
+            <h1 class="font-serif-display text-4xl sm:text-5xl text-[#122E22] mt-2 leading-tight">
+              Prove Your Voice &amp; Video Security Before Fraudsters Do.
+            </h1>
+            <p class="mt-4 text-slate-600 text-base leading-relaxed">
+              Bypass slow procurement cycles with a free, authorized 48-hour simulated AI voice attack against your support desk, IVR, and voice biometrics—using written permission and dummy accounts only.
+            </p>
+
+            <!-- 5-Step Test Flow -->
+            <div class="mt-8 space-y-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-[#122E22]">How the 48-Hour Test Runs</h3>
+              <div class="grid sm:grid-cols-5 gap-2.5 text-xs">
+                <div class="bg-white p-3 rounded-xl border border-[#1B4332]/15">
+                  <div class="font-bold text-[#1B4332]">1. Permission</div>
+                  <p class="text-slate-600 mt-1">Signed auth &amp; privacy terms</p>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-[#1B4332]/15">
+                  <div class="font-bold text-[#1B4332]">2. Dummy Acct</div>
+                  <p class="text-slate-600 mt-1">Fake test account scoped</p>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-[#1B4332]/15">
+                  <div class="font-bold text-[#1B4332]">3. AI Attack</div>
+                  <p class="text-slate-600 mt-1">12 scripted voice scenarios</p>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-[#1B4332]/15">
+                  <div class="font-bold text-[#1B4332]">4. Defences</div>
+                  <p class="text-slate-600 mt-1">Agents &amp; IVR respond</p>
+                </div>
+                <div class="bg-white p-3 rounded-xl border border-[#1B4332]/15">
+                  <div class="font-bold text-[#1B4332]">5. Evidence</div>
+                  <p class="text-slate-600 mt-1">PDF report &amp; fixes</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Attack Dashboard Preview -->
+            <div class="mt-8 bg-[#122E22] text-white rounded-2xl p-6 shadow-md">
+              <div class="flex items-center justify-between">
+                <span class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Attack Dashboard &amp; Security Report</span>
+                <span id="trial-status-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200">Awaiting authorization</span>
+              </div>
+              <p id="trial-dashboard-desc" class="text-sm text-emerald-100/80 mt-2">
+                Submit the 48-hour trial form to unlock simulated attack telemetry, audio evidence, and CISO compliance exports.
+              </p>
+            </div>
+          </div>
+
+          <!-- 48-Hour Trial Form -->
+          <div class="lg:col-span-6 bg-white rounded-3xl border border-[#1B4332]/20 p-6 sm:p-8 shadow-sm">
+            <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-200">
+              <div>
+                <h2 class="text-xl font-bold text-[#122E22]">48 Hours Free Trial</h2>
+                <p class="text-xs text-slate-500 mt-0.5">12 simulated scenarios &bull; No payment details &bull; Dummy accounts only</p>
+              </div>
+              <button type="button" id="fill-demo-btn" class="px-3 py-1.5 rounded-lg bg-[#E8F3EC] text-[#1B4332] text-xs font-semibold hover:bg-emerald-200/70 transition">
+                Fill demo details
+              </button>
+            </div>
+
+            <form id="fintech-trial-form" class="mt-5 space-y-4">
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="org" class="block text-xs font-semibold text-slate-700 mb-1">Organization Name</label>
+                  <input id="org" type="text" required placeholder="e.g. Horizon Treasury Bank" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#1B4332]" />
+                </div>
+                <div>
+                  <label for="email" class="block text-xs font-semibold text-slate-700 mb-1">Official Business Email</label>
+                  <input id="email" type="email" required placeholder="security@company.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#1B4332]" />
+                </div>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="contact" class="block text-xs font-semibold text-slate-700 mb-1">Contact Person</label>
+                  <input id="contact" type="text" required placeholder="CISO or Security Lead" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#1B4332]" />
+                </div>
+                <div>
+                  <label for="authRef" class="block text-xs font-semibold text-slate-700 mb-1">Authorization Reference</label>
+                  <input id="authRef" type="text" required placeholder="AUTH-2026-014" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#1B4332]" />
+                </div>
+              </div>
+
+              <div>
+                <span class="block text-xs font-semibold text-slate-700 mb-2">Approved Testing Scope</span>
+                <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer"><input type="checkbox" class="scope-cb accent-[#1B4332]" checked /> Agent verification</label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer"><input type="checkbox" class="scope-cb accent-[#1B4332]" checked /> Voice biometrics</label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer"><input type="checkbox" class="scope-cb accent-[#1B4332]" /> IVR self-service</label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer"><input type="checkbox" class="scope-cb accent-[#1B4332]" /> Escalation &amp; callback</label>
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-1 text-xs text-slate-600">
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input id="auth-confirm" type="checkbox" required class="mt-0.5 accent-[#1B4332]" />
+                  <span>I confirm written authorization from our security team to test dummy accounts only.</span>
+                </label>
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input id="privacy-confirm" type="checkbox" required class="mt-0.5 accent-[#1B4332]" />
+                  <span>I accept the Neural Defend data-purging &amp; privacy agreement (zero customer data retained).</span>
+                </label>
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-xl bg-[#1B4332] text-white font-semibold text-sm hover:bg-[#122E22] transition shadow-sm">
+                Start Free Trial
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- ==================== WHO YOU ARE: INTERACTIVE INDUSTRY & PROBLEM SELECTOR ==================== -->
+        <div id="who-you-are-section" class="mt-14 bg-white rounded-3xl border border-[#1B4332]/20 p-6 sm:p-10 shadow-sm">
+          <div class="border-b border-slate-200 pb-6">
+            <span class="inline-block px-3 py-1 rounded-full bg-[#E8F3EC] border border-[#1B4332]/20 text-[#1B4332] text-xs font-semibold uppercase tracking-wider mb-3">
+              Who You Are &bull; Interactive Solution Blueprint
+            </span>
+            <h2 class="font-serif-display text-3xl sm:text-4xl text-[#122E22]">
+              Select Your Fintech / Industry &amp; Choose Problems to Solve
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 mt-2 max-w-3xl">
+              Step 1: Choose your primary sector &rarr; Step 2: Select your organization sub-category &rarr; Step 3: Check the voice &amp; video fraud problems you want Neural Defend to solve.
+            </p>
+          </div>
+
+          <!-- Step 1: Primary Sectors (1-5) -->
+          <div class="mt-6">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#2D6A4F] mb-3">Step 1 &bull; Select Your Primary Sector</div>
+            <div id="wya-sector-tabs" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+          </div>
+
+          <!-- Step 2: Sub-Categories (a, b, c...) -->
+          <div class="mt-6 pt-6 border-t border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-[#2D6A4F]">Step 2 &bull; Select Which Fintech / Organization You Are</div>
+              <div id="wya-sector-subtitle" class="text-xs text-slate-500"></div>
+            </div>
+            <div id="wya-subcat-list" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Step 3: Selectable Fraud Problems & Mapped Solution Modules -->
+          <div class="mt-6 pt-6 border-t border-slate-100 grid lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-red-700">Step 3 &bull; Select Problems You Want Solved</div>
+                  <div id="wya-subcat-tags" class="text-xs text-slate-500 mt-0.5"></div>
+                </div>
+                <button type="button" id="wya-select-all-btn" class="text-xs font-semibold text-[#1B4332] hover:underline">Select All</button>
+              </div>
+              <div id="wya-problems-list" class="space-y-3"></div>
+            </div>
+
+            <div class="lg:col-span-5 bg-[#122E22] text-white rounded-2xl p-6">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Neural Defend Solution Modules</span>
+                <span id="wya-selected-count" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400/20 text-emerald-200">0 selected</span>
+              </div>
+              <div id="wya-solutions-list" class="mt-4 space-y-3"></div>
+              <div class="mt-5 pt-4 border-t border-white/15 flex flex-col gap-2">
+                <button type="button" id="wya-apply-trial-btn" class="w-full py-2.5 rounded-xl bg-emerald-400 text-[#122E22] text-xs font-bold hover:bg-emerald-300 transition">
+                  Apply Selected Problems to 48-Hr Free Trial &uarr;
+                </button>
+                <button type="button" data-nav="live-demo" class="w-full py-2 rounded-xl bg-white/10 text-emerald-100 text-xs font-semibold hover:bg-white/20 transition">
+                  Launch Live Simulation &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: HOW IT WORKS ==================== -->
+    <section id="view-how-it-works" class="view-section hidden">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12">
+        <div class="text-center max-w-2xl mx-auto">
+          <h1 class="font-serif-display text-4xl sm:text-5xl text-[#122E22]">How Neural Defend Works</h1>
+          <p class="mt-2 text-slate-600">Two separate services, one unified trust infrastructure.</p>
+
+          <!-- Tab Switcher -->
+          <div class="mt-6 inline-flex p-1 rounded-xl bg-white border border-[#1B4332]/20">
+            <button type="button" data-hiw-tab="individuals" class="hiw-tab-btn px-5 py-2 rounded-lg text-sm font-semibold bg-[#1B4332] text-white transition">Individuals</button>
+            <button type="button" data-hiw-tab="fintech" class="hiw-tab-btn px-5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-[#1B4332] transition">Fintech Companies</button>
+          </div>
+        </div>
+
+        <div id="hiw-individuals" class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="bg-white p-6 rounded-2xl border border-[#1B4332]/15">
+            <div class="text-xs font-bold text-[#2D6A4F] uppercase">Step 1</div>
+            <h3 class="font-bold text-[#122E22] text-lg mt-1">Try it free</h3>
+            <p class="text-sm text-slate-600 mt-2">Sign in and add at least 10 recordings (first 10 checks free, then $99 30-day plan).</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-[#1B4332]/15">
+            <div class="text-xs font-bold text-[#2D6A4F] uppercase">Step 2</div>
+            <h3 class="font-bold text-[#122E22] text-lg mt-1">Check</h3>
+            <p class="text-sm text-slate-600 mt-2">ARCAS 290M scans each recording in under 200 ms for synthetic speech markers.</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-[#1B4332]/15">
+            <div class="text-xs font-bold text-[#2D6A4F] uppercase">Step 3</div>
+            <h3 class="font-bold text-[#122E22] text-lg mt-1">Review</h3>
+            <p class="text-sm text-slate-600 mt-2">Inspect the classification, confidence score, and acoustic artifact explanation.</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-[#1B4332]/15">
+            <div class="text-xs font-bold text-[#2D6A4F] uppercase">Step 4</div>
+            <h3 class="font-bold text-[#122E22] text-lg mt-1">Act</h3>
+            <p class="text-sm text-slate-600 mt-2">Download the evidence report and verify doubtful callers via another channel.</p>
+          </div>
+        </div>
+
+        <div id="hiw-fintech" class="hidden mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="bg-white p-6 rounded-2xl border border-[#1B4332]/15">
+            <div class="text-xs font-bold text-[#2D6A4F] uppercase">Step 1</div>
+            <h3 class="font-bold text-[#122E22] text-lg mt-1">Agree</h3>
+            <p class="text-sm text-slate-600 mt-2">Security team signs written authorization and a strict zero-retention privacy agreement.</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-[#1B4332]/15">
+            <div class="text-xs font-bold text-[#2D6A4F] uppercase">Step 2</div>
+            <h3 class="font-bold text-[#122E22] text-lg mt-1">Scope</h3>
+            <p class="text-sm text-slate-600 mt-2">Both sides approve target systems (support desk, IVR, video-KYC) and dummy test accounts.</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-[#1B4332]/15">
+            <div class="text-xs font-bold text-[#2D6A4F] uppercase">Step 3</div>
+            <h3 class="font-bold text-[#122E22] text-lg mt-1">Test</h3>
+            <p class="text-sm text-slate-600 mt-2">Synthetic voices &amp; camera-injection simulations run during the 48-hour window.</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-[#1B4332]/15">
+            <div class="text-xs font-bold text-[#2D6A4F] uppercase">Step 4</div>
+            <h3 class="font-bold text-[#122E22] text-lg mt-1">Report</h3>
+            <p class="text-sm text-slate-600 mt-2">CISO receives pass/fail results, audio evidence, and remediation steps with NeuroCall &amp; NeuroVerify.</p>
+          </div>
+        </div>
+
+        <!-- Neural Defend Product Family -->
+        <div class="mt-14 bg-white rounded-3xl border border-[#1B4332]/20 p-6 sm:p-8">
+          <h2 class="font-serif-display text-3xl text-[#122E22]">The Neural Defend Product Family</h2>
+          <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-2xl bg-[#FAF9F5] border border-[#1B4332]/15">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#122E22]">NeuroCall</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-[#1B4332]">Live</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-2">Real-time live call security flagging cloned voices &amp; vishing on phone and conferencing channels.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#FAF9F5] border border-[#1B4332]/15">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#122E22]">NeuroVerify</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-[#1B4332]">Live</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-2">2-line API blocking camera injections, face-swaps, and synthetic voice in digital onboarding &amp; KYC.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#FAF9F5] border border-[#1B4332]/15">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#122E22]">NeuroDetect</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-[#1B4332]">Live</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-2">Forensic investigation workspace for analyzing suspicious audio, video, images, and documents.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#FAF9F5] border border-[#1B4332]/15">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#122E22]">NeuroMeeting</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Coming Soon</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-2">Live-person verification for high-stakes executive &amp; treasury video meetings.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LIVE SIMULATION ==================== -->
+    <section id="view-live-demo" class="view-section hidden">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12">
+        <!-- Clear Purpose Header -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="max-w-2xl">
+            <span class="text-xs font-semibold uppercase tracking-widest text-[#2D6A4F]">Fintech &amp; Enterprise Live Simulation</span>
+            <h1 class="font-serif-display text-4xl text-[#122E22] mt-1">See How Neural Defend Stops Fraud in Real Time</h1>
+            <p class="text-sm text-slate-600 mt-2">
+              Pick a common fintech or enterprise attack below and click <strong>Simulate Attack</strong> to see how Neural Defend screens live calls and video-KYC in under 200 ms—before money or access is lost.
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <button type="button" id="sim-play-btn" class="px-5 py-2.5 rounded-xl bg-[#1B4332] text-white text-sm font-semibold hover:bg-[#122E22] transition shadow-sm">Simulate Attack</button>
+            <button type="button" id="sim-next-btn" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-medium hover:border-[#1B4332] transition">Next Scenario</button>
+          </div>
+        </div>
+
+        <!-- Simple 3-Step Flow -->
+        <div class="mt-6 grid grid-cols-3 gap-3">
+          <div data-stage="0" class="sim-stage text-center py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600">1. Attacker Calls / Connects</div>
+          <div data-stage="1" class="sim-stage text-center py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600">2. Neural Defend Screens (&lt; 200 ms)</div>
+          <div data-stage="2" class="sim-stage text-center py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600">3. Fraud Blocked &amp; Team Alerted</div>
+        </div>
+
+        <!-- 4 Fintech/Enterprise Scenario Tabs -->
+        <div id="sim-scenario-list" class="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <!-- Clean Call & Outcome Card -->
+        <div class="mt-6 grid lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-[#1B4332]/20 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                  <span id="sim-active-id" class="text-xs font-bold uppercase tracking-wider text-[#2D6A4F]">Treasury Wire Fraud</span>
+                  <h2 id="sim-active-title" class="text-lg font-bold text-[#122E22]">CEO Voice Clone Wire Request</h2>
+                </div>
+                <span id="sim-verdict-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Ready</span>
+              </div>
+              <div id="sim-transcript" class="mt-4 space-y-3 text-sm min-h-[145px]">
+                <p class="text-slate-500 italic">Click "Simulate Attack" to watch how Neural Defend protects this workflow.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Business Outcome & Risk Card -->
+          <div class="lg:col-span-5 bg-[#122E22] text-white rounded-2xl p-6 flex flex-col justify-between shadow-sm">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Protection Outcome</span>
+                <span id="sim-product-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-emerald-200">NeuroCall</span>
+              </div>
+              <div class="mt-4">
+                <div class="text-xs text-emerald-100/75">Synthetic Fraud Risk Score</div>
+                <div id="sim-risk-score" class="text-3xl font-bold mt-1">--</div>
+              </div>
+              <div class="mt-4 p-3.5 rounded-xl bg-white/10 border border-white/10">
+                <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Why It Matters for Fintechs</div>
+                <p id="sim-why-matters" class="text-xs text-emerald-50 mt-1 leading-relaxed">
+                  Stops unauthorized high-value transfers and credential resets before funds or access leave your institution.
+                </p>
+              </div>
+            </div>
+            <button type="button" data-nav="fintech" class="mt-5 w-full py-2.5 rounded-xl bg-emerald-400 text-[#122E22] text-xs font-bold hover:bg-emerald-300 transition">
+              Test This on Your Desk (48-Hr Free Trial) &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Fake-Call Loss Calculator (Check 4) -->
+        <div id="loss-calculator-card" class="mt-8 bg-white rounded-2xl border border-[#1B4332]/20 p-6 sm:p-8 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-[#2D6A4F]">Interactive ROI Tool</span>
+              <h2 class="font-serif-display text-2xl sm:text-3xl text-[#122E22]">Fake-Call Loss Calculator</h2>
+            </div>
+            <span class="text-xs text-slate-500">No login required &bull; Instant estimate</span>
+          </div>
+
+          <div class="mt-6 grid lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <span>High-Risk Wire / Support Calls per Month</span>
+                  <span id="calc-calls-val" class="text-[#1B4332]">1,000 calls</span>
+                </div>
+                <input id="calc-calls" type="range" min="100" max="10000" step="100" value="1000" class="w-full accent-[#1B4332]" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <span>Average Value per Fraudulent Call (₹ Lakhs)</span>
+                  <span id="calc-ticket-val" class="text-[#1B4332]">₹205 Lakhs (₹2.05 Cr)</span>
+                </div>
+                <input id="calc-ticket" type="range" min="5" max="500" step="5" value="205" class="w-full accent-[#1B4332]" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <span>Breach Attempts per Year (Without NeuroCall)</span>
+                  <span id="calc-attempts-val" class="text-[#1B4332]">2 successful breaches / yr</span>
+                </div>
+                <input id="calc-attempts" type="range" min="1" max="12" step="1" value="2" class="w-full accent-[#1B4332]" />
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-[#FAF9F5] rounded-2xl border border-[#1B4332]/15 p-5 space-y-3">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Annual Fraud Exposure</div>
+                <div id="calc-exposure" class="text-3xl font-bold text-red-700 mt-0.5">₹4.10 Cr / yr</div>
+              </div>
+              <div class="pt-3 border-t border-slate-200">
+                <div class="text-[11px] uppercase tracking-wider text-[#2D6A4F] font-semibold">Saved with NeuroCall (99.93% Detection)</div>
+                <div id="calc-savings" class="text-2xl font-bold text-[#1B4332] mt-0.5">₹4.10 Cr / yr</div>
+              </div>
+              <div class="text-xs text-slate-600 pt-1">
+                Estimated ROI vs. ₹20L/yr Enterprise Plan: <strong id="calc-roi" class="text-[#122E22]">20.5×</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOGIN ==================== -->
+    <section id="view-login" class="view-section hidden">
+      <div class="max-w-md mx-auto px-4 py-14">
+        <div class="bg-white rounded-3xl border border-[#1B4332]/20 p-7 shadow-sm">
+          <div class="text-center">
+            <h1 class="font-serif-display text-3xl text-[#122E22]">Welcome to Neural Defend</h1>
+            <p class="text-xs text-slate-500 mt-1">Sign in to access voice verification &amp; enterprise dashboards</p>
+          </div>
+
+          <div class="mt-5 grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
+            <button type="button" data-acct-type="Individual" class="acct-type-btn py-2 rounded-lg bg-white text-[#122E22] shadow-sm">Individual</button>
+            <button type="button" data-acct-type="Fintech / Enterprise" class="acct-type-btn py-2 rounded-lg text-slate-600">Fintech / Enterprise</button>
+          </div>
+
+          <form id="login-form" class="mt-5 space-y-4">
+            <div>
+              <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+              <input id="login-email" type="email" required value="alex@company.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#1B4332]" />
+            </div>
+            <div>
+              <label for="login-pass" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <input id="login-pass" type="password" required value="••••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#1B4332]" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1B4332] text-white font-semibold text-sm hover:bg-[#122E22] transition">
+              Sign In
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-[#1B4332]/15 bg-white/70 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-[#122E22]">Neural Defend</span>
+        <span>&bull;</span>
+        <span>Deepfake Detection for High-Risk Workflows (NeuroCall, NeuroVerify, NeuroDetect)</span>
+      </div>
+      <div class="text-slate-500">
+        Prototype &amp; threat briefing showcase. Live detection metrics powered by ARCAS 290M / 90M benchmarks.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ==================== GROUNDED NEWS DATA ====================
+    const NEWS_ARTICLES = [
+      {
+        id: 'news-1',
+        title: '$129 Million AI CEO Voice-Cloning Fraud Ring',
+        category: 'Corporate Fraud',
+        tags: ['Corporate Fraud', 'Banking & Mutual Funds', 'Voice & Video Cloning'],
+        source: 'U.S. Department of Justice Indictment / Origami Knowledge Center (Nov 2026)',
+        whatHappened: 'An international fraud ring cloned the voices and video likenesses of CEOs and lawyers to steal over $129 million from banks, a mutual fund, and major enterprises via urgent, fake wire-transfer calls.',
+        howStops: 'Detects synthetic voice frequencies and deepfake video artifacts in real time during live calls, alerting treasury teams before high-value transfers are approved.',
+        impact: '$129M+ Stolen',
+        product: 'NeuroCall & NeuroMeeting'
+      },
+      {
+        id: 'news-2',
+        title: 'Wall Street Hedge Funds Targeted in AI Voice Scam',
+        category: 'Institutional',
+        tags: ['Institutional', 'Trading & Hedge Funds', 'Vishing'],
+        source: 'Resemble.ai Deepfake Incident Database (Reported Aug 2026)',
+        whatHappened: 'Hackers targeted major Wall Street hedge funds using AI to mimic the voices of internal staff and IT support, attempting to trick employees into granting network access via spoofed login portals.',
+        howStops: 'Protects internal helpdesks and trading operations by flagging cloned voices and synthetic speech on live phone and conferencing channels before credentials are compromised.',
+        impact: 'Credential & Network Risk',
+        product: 'NeuroCall'
+      },
+      {
+        id: 'news-3',
+        title: 'Deepfake Financial Fraud Bypassing FinTech Video & Selfie Checks',
+        category: 'FinTech',
+        tags: ['FinTech', 'Identity & Video-KYC', 'Account Takeover'],
+        source: 'nSure.ai Identity Fraud Report (Dec 2026)',
+        whatHappened: 'Fraudsters are using real-time deepfakes and camera-injection attacks to bypass standard selfie checks and live video calls, costing financial institutions tens of millions of dollars per breach.',
+        howStops: 'Analyzes live video streams at the pixel and behavioral level to block virtual camera injections, face-swaps, and replay attacks during digital onboarding and account recovery.',
+        impact: 'Tens of Millions / Breach',
+        product: 'NeuroVerify'
+      }
+    ];
+
+    const SIM_SCENARIOS = [
+      {
+        tag: 'Treasury Wire Fraud',
+        title: 'CEO Voice Clone Wire Request',
+        product: 'NeuroCall',
+        risk: '98% Synthetic',
+        caller: '"Hi, this is the CEO—I am boarding a flight. Wire $480,000 to this escrow account in the next 15 minutes."',
+        agent: 'NeuroCall detected cloned voice frequencies in 160 ms and alerted the treasury officer to pause the transfer and verify out-of-band.',
+        whyMatters: 'Prevents multi-million-dollar executive impersonation wire fraud before funds leave the bank.'
+      },
+      {
+        tag: 'Enterprise Helpdesk',
+        title: 'IT Support Vishing Breach',
+        product: 'NeuroCall',
+        risk: '96% Cloned Voice',
+        caller: '"This is IT Security—we detected a login issue on your trading terminal. Please approve the MFA prompt I just sent."',
+        agent: 'NeuroCall flagged real-time voice conversion on the helpdesk line and blocked the credential reset before network access was granted.',
+        whyMatters: 'Protects hedge fund trading desks and enterprise IT helpdesks from AI-assisted social engineering.'
+      },
+      {
+        tag: 'Banking Voiceprint',
+        title: 'Voice Passphrase Spoof',
+        product: 'ARCAS 290M',
+        risk: '99% AI Speech',
+        caller: '"My voice is my password—please unlock my commercial account and raise the daily transfer limit."',
+        agent: 'ARCAS 290M identified vocoder artifacts behind the cloned passphrase and automatically locked the session for step-up verification.',
+        whyMatters: 'Stops fraudsters from bypassing legacy voice biometrics with a few seconds of scraped audio.'
+      },
+      {
+        tag: 'FinTech Onboarding',
+        title: 'Video-KYC Camera Injection',
+        product: 'NeuroVerify',
+        risk: '97% Deepfake Video',
+        caller: '[Live Video-KYC Stream] Fraudster injects a real-time face-swapped selfie video to open a high-limit fintech account.',
+        agent: 'NeuroVerify detected virtual camera injection and pixel-level temporal artifacts, rejecting the onboarding attempt automatically.',
+        whyMatters: 'Blocks synthetic identity accounts and account takeovers during digital onboarding and recovery.'
+      }
+    ];
+
+    let currentView = 'home';
+    let isLoggedIn = false;
+    let activeNewsFilter = 'all';
+    let activeSimIndex = 0;
+    let simTimer = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function navigate(view) {
+      currentView = view;
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      const target = document.getElementById('view-' + view);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nav === view);
+      });
+      document.getElementById('mobile-nav').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    const WHO_YOU_ARE_SECTORS = [
+      {
+        id: 'sec-1',
+        label: '1. Financial Institutions',
+        desc: 'Select your banking, lending, or insurance entity to view active voice/video call attack vectors and defenses.',
+        subcategories: [
+          {
+            id: '1a',
+            name: 'a) Commercial Banks',
+            tags: 'Corporate Treasury • High-Value Wires • B2B Operations',
+            problems: [
+              { title: 'Executive Impersonation (CEO/CFO Fraud)', desc: 'AI-cloned voices/faces join live calls to authorize urgent wire transfers or vendor routing changes.' },
+              { title: 'Multi-Person Deepfake Conferences', desc: 'Scammers simulate multiple senior executives on one call to fake approval consensus.' },
+              { title: 'Call-Merge OTP Hijacking', desc: 'Fraudsters trick staff or clients into merging an incoming bank voice-OTP call to steal credentials.' }
+            ],
+            solutions: [
+              { name: 'Live Conferencing Shield', desc: 'Real-time multi-participant audio/video deepfake detection for Zoom, Teams, and Webex.' },
+              { name: 'Executive Voiceprint Guard', desc: 'Flags synthetic vocal cadence before treasury approvals execute.' }
+            ]
+          },
+          {
+            id: '1b',
+            name: 'b) Retail Banks',
+            tags: 'Savings Accounts • Consumer Loans • Digital Banking',
+            problems: [
+              { title: '"Digital Arrest" & Police/CBI Extortion', desc: 'Fake officers on video calls with fake backdrops coerce customers into transferring savings.' },
+              { title: 'Screen-Sharing & UPI Collect Traps', desc: 'Callers pose as support agents, forcing remote-access apps (AnyDesk) or UPI collect approvals.' },
+              { title: 'Biometric Capture & SIM Swap Vishing', desc: 'Scammers record victim faces/voices on fake verification calls to build deepfakes or steal OTPs.' }
+            ],
+            solutions: [
+              { name: 'Mobile SDK & Call-Center AI', desc: 'Detects synthetic voices and scam scripts on inbound/outbound customer helpline calls.' },
+              { name: 'Liveness & Replay Defense', desc: 'Blocks deepfakes created from stolen customer selfie videos.' }
+            ]
+          },
+          {
+            id: '1c',
+            name: 'c) Cooperative Banks',
+            tags: 'Mobile Banking • UPI • RBI 1600xx & MNRL Compliance',
+            problems: [
+              { title: 'Fake IVR & Caller ID Spoofing', desc: 'Automated calls mimic bank IVR menus and bypass RBI’s 1600xx transactional numbering standards.' },
+              { title: 'Bank & RBI KYC Impersonation', desc: 'Callers warn of "ATM/e-KYC expiry" to harvest PINs, passwords, and mobile banking access.' },
+              { title: 'Call-Merge Voice OTP Theft', desc: 'Tricking customers into merging verification calls during unauthorized login attempts.' }
+            ],
+            solutions: [
+              { name: 'IVR & Voice Channel Firewall', desc: 'Identifies synthetic robocalls and spoofed voice prompts in regional languages.' },
+              { name: 'RBI Anti-Fraud Compliance Pack', desc: 'Helps cooperative banks meet strict MNRL and digital payment security mandates.' }
+            ]
+          },
+          {
+            id: '1d',
+            name: 'd) Credit Unions',
+            tags: 'Member Accounts • Personal Lending • Member Support',
+            problems: [
+              { title: 'Family & Official AI Voice Cloning', desc: 'Scammers clone a member’s relative or loan officer using 3 seconds of social media audio to fake emergencies.' },
+              { title: 'Credit Union Support Vishing', desc: 'Spoofed helpline calls creating false urgency to extract card CVVs, PINs, and loan credentials.' },
+              { title: 'Call-Merge Verification Scams', desc: 'Intercepting automated voice passcodes via three-way call merging.' }
+            ],
+            solutions: [
+              { name: 'Member Call-Center Verification', desc: 'Passive, zero-friction voice authentication that flags cloned voices without interrogating members.' },
+              { name: 'Real-Time Agent Alerting', desc: 'Warns support staff instantly if a caller uses synthetic speech.' }
+            ]
+          },
+          {
+            id: '1e',
+            name: 'e) Insurance Companies',
+            tags: 'Policyholders • Claims Processing • IRDAI Compliance',
+            problems: [
+              { title: 'Policyholder Impersonation & Fake Claims', desc: 'Fraudsters use cloned voices or manipulated live video during remote claim inspections to steal payouts.' },
+              { title: 'Fake Agent & IRDAI Bonus Scams', desc: 'Callers pose as insurer staff or IRDAI officials promising unclaimed bonuses for upfront "tax/release fees."' },
+              { title: 'Policy Cancellation Coercion Calls', desc: 'Fake legal authorities threaten policy cancellation or arrest to extort immediate transfers.' }
+            ],
+            solutions: [
+              { name: 'Video-Claim Integrity Engine', desc: 'Detects face-swaps, screen-replays, and deepfake video feeds during remote vehicle/health claim surveys.' },
+              { name: 'Policyholder Voice Shield', desc: 'Protects beneficiary changes and surrender payouts from voice cloning.' }
+            ]
+          },
+          {
+            id: '1f',
+            name: 'f) Investment Banks',
+            tags: 'M&A Advisory • Institutional Deals • Wealth Onboarding',
+            problems: [
+              { title: 'Managing Director & Advisor Deepfakes', desc: 'Cloned video/audio of dealmakers pressuring staff or clients to alter wire instructions or leak confidential deal data.' },
+              { title: 'Video-KYC Onboarding Bypass', desc: 'Criminals use live face-swapping during remote KYC to open institutional wealth or money-mule accounts.' },
+              { title: 'Fake Recruiting & Insider Theft', desc: 'Attackers run fake video interviews posing as bank recruiters to harvest employee IDs and workflow secrets.' }
+            ],
+            solutions: [
+              { name: 'High-Stakes Deal Room Protection', desc: 'End-to-end deepfake verification for M&A video briefings and institutional wire sign-offs.' },
+              { name: 'Deepfake KYC Injection Detector', desc: 'Blocks virtual cameras and real-time face-swaps at onboarding.' }
+            ]
+          },
+          {
+            id: '1g',
+            name: 'g) Central Banks, NBFCs & AMCs',
+            tags: 'Sovereign Liquidity • Retail Lending • Institutional Portfolios',
+            problems: [
+              { title: 'Regulatory & Governor Spoofing', desc: 'Deepfake audio/video impersonating RBI/SEBI officials or central bank examiners to demand emergency liquidity transfers.' },
+              { title: 'Custodial & Settlement Redirection', desc: 'Impersonating institutional clients on calls to change bank accounts right before large mutual fund redemptions.' },
+              { title: 'NBFC Instant Loan & EMI Relief Vishing', desc: 'Fake loan officers harvesting Aadhaar/OTPs under the guise of fast disbursal or fee waivers.' }
+            ],
+            solutions: [
+              { name: 'Institutional Settlement Guard', desc: 'Verifies counterparty voice/video authenticity prior to NAV redemption or custodial routing updates.' },
+              { name: 'NBFC Video-KYC & Voice Liveness', desc: 'Stops synthetic borrowers at loan origination.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'sec-2',
+        label: '2. Trading, Brokerages & Crypto',
+        desc: 'Protect trading desks, funded evaluation programs, demat accounts, and digital asset withdrawals.',
+        subcategories: [
+          {
+            id: '2a',
+            name: 'a) Proprietary Trading Firms',
+            tags: 'Funded Challenges • Trader Interviews • Payout Compliance',
+            problems: [
+              { title: 'Deepfake Founder & Risk Manager Calls', desc: 'Scammers clone prop firm executives to collect fake "release fees" or push fraudulent evaluation challenges via crypto.' },
+              { title: 'Trader-Side Interview & KYC Fraud', desc: 'Applicants use live face-swaps, voice changers, or proxy interviewees to pass checks for multiple funded accounts.' }
+            ],
+            solutions: [
+              { name: 'Trader Interview Liveness Check', desc: 'Detects face-swapping and proxy test-takers during live funded-account interviews.' },
+              { name: 'Brand Impersonation Shield', desc: 'Protects traders from fake support calls.' }
+            ]
+          },
+          {
+            id: '2b',
+            name: 'b) Stock Brokerages',
+            tags: 'Demat Accounts • Voice Biometrics • SEBI Compliance',
+            problems: [
+              { title: 'Voice Biometric Bypass', desc: 'Attackers train AI voice clones on a client’s social media clips to bypass phone authentication and authorize trades/withdrawals.' },
+              { title: 'Fake "Mandatory Re-KYC" & SEBI Video Calls', desc: 'Scammers ask clients to show PAN/Aadhaar on video or install screen-sharing apps (TeamViewer) to drain demat accounts.' },
+              { title: '"Pump & Dump" Boiler-Room Tip Calls', desc: 'Fake research analysts pitch guaranteed IPO allocations or manipulated penny stocks.' }
+            ],
+            solutions: [
+              { name: 'Anti-Spoofing Voice Biometrics', desc: 'Distinguishes genuine human vocal tract resonance from AI voice clones in real time.' },
+              { name: 'Client Re-KYC Video Verification', desc: 'Ensures official compliance calls cannot be spoofed or hijacked.' }
+            ]
+          },
+          {
+            id: '2c',
+            name: 'c) Crypto Exchanges, DeFi & Forex',
+            tags: 'Wallet Recovery • Whitelist Approvals • Global KYC',
+            problems: [
+              { title: 'Deepfake Wallet Recovery & Whitelist Reset', desc: 'Attackers use synthetic video/audio to trick exchange compliance teams into resetting 2FA or whitelisting attacker wallet addresses.' },
+              { title: 'Fake Crypto Support & Recovery Agents', desc: 'Scammers impersonate exchange security officers on video calls to extract seed phrases via screen-share.' }
+            ],
+            solutions: [
+              { name: 'High-Risk Withdrawal Video Gate', desc: 'Real-time deepfake check before high-value crypto withdrawals or 2FA resets are approved.' },
+              { name: 'API/SDK Integration', desc: 'Plugs directly into exchange onboarding and VIP desk workflows.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'sec-3',
+        label: '3. E-Commerce & Gig Platforms',
+        desc: 'Secure buyer-seller trust, driver/courier onboarding, and merchant payout wallets.',
+        subcategories: [
+          {
+            id: '3a',
+            name: 'a) Marketplaces, Ride-Hailing & Delivery',
+            tags: 'Seller Payouts • Driver Onboarding • Dispute Resolution',
+            problems: [
+              { title: 'Seller & Driver Account Takeover (ATO)', desc: 'Scammers pose as platform support on urgent calls to steal 2FA codes and divert merchant/driver payouts.' },
+              { title: 'Synthetic Driver & Courier Onboarding', desc: 'Banned users or fraud rings use real-time face-swap filters during selfie/video checks to pass background screening.' },
+              { title: 'Fake Dispute & Refund Escalation Calls', desc: 'Cloned voices of marketplace dispute agents trick sellers into issuing unauthorized refunds or releasing goods early.' }
+            ],
+            solutions: [
+              { name: 'Gig-Worker Selfie/Video Liveness SDK', desc: 'Blocks virtual cameras and face-swap overlays during shift-start or driver registration checks.' },
+              { name: 'Merchant Support Call Guard', desc: 'Detects vishing and synthetic caller manipulation on seller support lines.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'sec-4',
+        label: '4. Large Enterprises (IT & HR)',
+        desc: 'Defend IT helpdesks, remote hiring pipelines, and corporate finance from insider & external deepfakes.',
+        subcategories: [
+          {
+            id: '4a',
+            name: 'a) IT Helpdesks, HR & Procurement',
+            tags: 'IAM Password Resets • Remote Hiring • Vendor Management',
+            problems: [
+              { title: 'IT Helpdesk Social Engineering', desc: 'Attackers clone an employee’s voice from webinars/LinkedIn videos to trick IT support into resetting MFA tokens or SSO passwords.' },
+              { title: 'Deepfake Remote Hiring & Proxy Interviews', desc: 'Candidates use real-time face-swapping and voice modulation during HR video interviews to conceal identity or infiltrate networks.' },
+              { title: 'Vendor Bank Detail Modification', desc: 'Scammers impersonate suppliers or procurement heads on calls to reroute invoice payments.' }
+            ],
+            solutions: [
+              { name: 'HR Video Interview Authenticity Plugin', desc: 'Flags face-swaps, lip-sync lag, and voice modulation during remote candidate screening.' },
+              { name: 'IT Helpdesk Caller Verification', desc: 'Protects IAM teams from voice-cloned MFA reset requests.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'sec-5',
+        label: '5. Ecosystem Partners & Telecoms',
+        desc: 'Embed carrier-grade and API-level deepfake detection directly into communications and identity infrastructure.',
+        subcategories: [
+          {
+            id: '5a',
+            name: 'a) Telecoms, CCaaS/BPO & IDV Vendors',
+            tags: 'Network-Level Voice • Contact Centers • OEM API/SDK',
+            problems: [
+              { title: 'Carrier-Level Vishing & Mass AI Robocalls', desc: 'Automated synthetic voice campaigns targeting subscribers with bank, insurance, or government impersonation scams.' },
+              { title: 'BPO & Call Center Agent Manipulation', desc: 'Fraudsters target outsourced agents with AI-cloned voices to bypass verification scripts and extract customer records.' },
+              { title: 'Video Injection Attacks on KYC APIs', desc: 'Attackers feed pre-rendered or real-time deepfake streams directly into third-party IDV SDKs.' }
+            ],
+            solutions: [
+              { name: 'White-Label Detection API & SDK', desc: 'Ultra-low-latency REST/WebRTC APIs for CCaaS platforms, telecom networks, and KYC vendors.' },
+              { name: 'Real-Time Stream Telemetry', desc: 'Analyzes audio/video packets at scale with sub-second accuracy.' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let activeWyaSectorIdx = 0;
+    let activeWyaSubIdx = 0;
+    let selectedWyaProblems = new Set([0]);
+
+    function renderWya() {
+      const sector = WHO_YOU_ARE_SECTORS[activeWyaSectorIdx];
+      const sub = sector.subcategories[activeWyaSubIdx] || sector.subcategories[0];
+
+      document.getElementById('wya-sector-tabs').innerHTML = WHO_YOU_ARE_SECTORS.map((s, idx) => `
+        <button type="button" data-wya-sector="${idx}" class="text-left p-3 rounded-xl border text-xs font-bold transition ${idx === activeWyaSectorIdx ? 'bg-[#1B4332] text-white border-[#1B4332] shadow-sm' : 'bg-[#FAF9F5] border-slate-200 text-slate-700 hover:border-[#1B4332]/50'}">
+          ${s.label}
+        </button>
+      `).join('');
+
+      document.getElementById('wya-sector-subtitle').textContent = sector.desc;
+
+      document.getElementById('wya-subcat-list').innerHTML = sector.subcategories.map((sc, idx) => `
+        <button type="button" data-wya-sub="${idx}" class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${idx === activeWyaSubIdx ? 'bg-[#E8F3EC] border-[#1B4332] text-[#1B4332]' : 'bg-white border-slate-300 text-slate-700 hover:border-[#1B4332]'}">
+          ${sc.name}
+        </button>
+      `).join('');
+
+      document.getElementById('wya-subcat-tags').textContent = sub.tags;
+
+      document.getElementById('wya-problems-list').innerHTML = sub.problems.map((p, idx) => {
+        const checked = selectedWyaProblems.has(idx);
+        return `
+          <label class="flex items-start gap-3 p-4 rounded-2xl border cursor-pointer transition ${checked ? 'bg-red-50/60 border-red-300' : 'bg-[#FAF9F5] border-slate-200 hover:border-slate-300'}">
+            <input type="checkbox" data-wya-prob="${idx}" ${checked ? 'checked' : ''} class="mt-1 accent-[#1B4332] shrink-0" />
+            <div>
+              <div class="text-sm font-bold text-[#122E22]">${p.title}</div>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">${p.desc}</p>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      const count = selectedWyaProblems.size;
+      document.getElementById('wya-selected-count').textContent = count + ' problem' + (count === 1 ? '' : 's') + ' selected';
+
+      document.getElementById('wya-solutions-list').innerHTML = sub.solutions.map(sol => `
+        <div class="p-3.5 rounded-xl border transition ${count > 0 ? 'bg-white/10 border-emerald-400/40' : 'bg-white/5 border-white/10 opacity-70'}">
+          <div class="text-xs font-bold text-emerald-300">${sol.name}</div>
+          <p class="text-xs text-emerald-50/90 mt-1 leading-relaxed">${sol.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    const PEOPLE_REVIEWS = [
+      {
+        title: '$243,000 CEO Voice-Clone Heist',
+        sector: 'Enterprise & Commercial Banking',
+        group: 'Enterprise',
+        source: 'Case Report',
+        quote: 'Scammers used AI voice software to mimic a German CEO, tricking a UK executive into wiring €220,000 (~$243K) to Hungary.',
+        solution: 'Neural Defend flags synthetic voices on live calls before funds move.'
+      },
+      {
+        title: '₹1.4 Lakh Family Emergency Voice Scam',
+        sector: 'Retail Banking',
+        group: 'Retail',
+        source: 'India Today',
+        quote: 'Fraudsters cloned a nephew’s voice in a late-night emergency call to steal ₹1.4 lakh from his aunt.',
+        solution: 'Neural Defend detects cloned voices in real time to alert users and banks.'
+      },
+      {
+        title: '72 Fraudulent Loans via CKYC Tampering',
+        sector: 'Retail & NBFCs',
+        group: 'Retail',
+        source: 'Ravi Singh, Reddit',
+        quote: '"Scammers misused my PAN/Aadhaar to alter my CKYC profile, triggering 72+ CIBIL inquiries and fake loans due to weak bank checks."',
+        solution: 'Neural Defend locks down onboarding with biometric liveness.'
+      },
+      {
+        title: 'Customer Drop-Off from Rigid Video-KYC',
+        sector: 'Neo-Banks',
+        group: 'FinTech',
+        source: 'Anshul Rana, LinkedIn',
+        quote: '"I had to close my INDmoney account after Federal Bank’s Video-KYC rejected my valid PAN over minor facial hair changes."',
+        solution: 'Neural Defend stops deepfakes without falsely rejecting real users.'
+      },
+      {
+        title: '₹48,000 Cr Fraud Loss & Fragmented Tools',
+        sector: 'Enterprise Risk',
+        group: 'Enterprise',
+        source: 'Ashray Gupta, VP at Nexus',
+        quote: '"India lost ₹48,000 crore to fraud in FY26 despite $1B+ spent on risk tools. Winning requires unified platforms, not fragmented APIs."',
+        solution: 'Neural Defend unifies voice, video, and KYC defense in one engine.'
+      },
+      {
+        title: '$16 SMS-Redirect OTP Theft',
+        sector: 'Telecoms & IAM',
+        group: 'FinTech',
+        source: 'Ray Harmon, Cybersecurity Specialist',
+        quote: '"Hackers pay just $16 to redirect SMS/OTPs and hijack bank and WhatsApp accounts."',
+        solution: 'Neural Defend secures the voice/video layer directly so stolen OTPs aren’t enough.'
+      }
+    ];
+
+    function renderPeopleReviews(filter) {
+      document.querySelectorAll('.review-filter-btn').forEach(btn => {
+        const active = btn.dataset.reviewFilter === filter;
+        btn.className = active
+          ? 'review-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#1B4332] text-white transition'
+          : 'review-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#FAF9F5] border border-slate-300 text-slate-700 hover:border-[#1B4332] transition';
+      });
+      const items = filter === 'all' ? PEOPLE_REVIEWS : PEOPLE_REVIEWS.filter(r => r.group === filter);
+      document.getElementById('people-reviews-grid').innerHTML = items.map(r => `
+        <article class="flex flex-col justify-between rounded-2xl border border-[#1B4332]/15 bg-[#FAF9F5] p-5 hover:border-[#1B4332]/40 transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E8F3EC] text-[#1B4332]">${r.sector}</span>
+              <span class="text-[11px] font-medium text-slate-500">${r.source}</span>
+            </div>
+            <h3 class="font-bold text-[#122E22] text-base leading-snug">${r.title}</h3>
+            <p class="text-xs text-slate-700 mt-3 leading-relaxed italic">${r.quote}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-[#1B4332]/10">
+            <p class="text-xs text-[#1B4332] font-medium leading-relaxed"><strong>Neural Defend:</strong> ${r.solution}</p>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderHomeNews() {
+      const container = document.getElementById('home-news-grid');
+      container.innerHTML = NEWS_ARTICLES.map(a => `
+        <article class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#FAF9F5] p-5 hover:border-[#1B4332]/40 transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-800">${a.impact}</span>
+              <span class="text-[11px] font-semibold text-[#2D6A4F]">${a.product}</span>
+            </div>
+            <h3 class="font-bold text-[#122E22] text-base leading-snug">${a.title}</h3>
+            <p class="text-[11px] text-slate-500 mt-1.5 font-medium">${a.source}</p>
+            <p class="text-xs text-slate-700 mt-3 leading-relaxed"><strong>What Happened:</strong> ${a.whatHappened}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-[#1B4332]/10">
+            <p class="text-xs text-[#1B4332] leading-relaxed"><strong>How Neural Defend Stops It:</strong> ${a.howStops}</p>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderFullNews(filter) {
+      activeNewsFilter = filter;
+      document.querySelectorAll('.news-filter-btn').forEach(btn => {
+        const active = btn.dataset.newsFilter === filter;
+        btn.className = active
+          ? 'news-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-[#1B4332] text-white transition'
+          : 'news-filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:border-[#1B4332] transition';
+      });
+
+      const list = filter === 'all' ? NEWS_ARTICLES : NEWS_ARTICLES.filter(a => a.category === filter);
+      document.getElementById('full-news-list').innerHTML = list.map(a => `
+        <article class="bg-white rounded-3xl border border-[#1B4332]/20 p-6 sm:p-8 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${a.tags.map(t => `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">${t}</span>`).join('')}
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800">${a.impact}</span>
+          </div>
+          <h2 class="font-serif-display text-2xl sm:text-3xl text-[#122E22] mt-4">${a.title}</h2>
+          <p class="text-xs text-slate-500 mt-1 font-medium">Source: ${a.source}</p>
+          <div class="mt-5 grid md:grid-cols-2 gap-5">
+            <div class="rounded-2xl bg-red-50/60 border border-red-200/70 p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-red-800 mb-1.5">What Happened</div>
+              <p class="text-sm text-slate-800 leading-relaxed">${a.whatHappened}</p>
+            </div>
+            <div class="rounded-2xl bg-[#E8F3EC] border border-[#1B4332]/20 p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-[#1B4332] mb-1.5">How Neural Defend Stops It (${a.product})</div>
+              <p class="text-sm text-[#122E22] leading-relaxed">${a.howStops}</p>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderSimList() {
+      const listEl = document.getElementById('sim-scenario-list');
+      listEl.innerHTML = SIM_SCENARIOS.map((s, idx) => `
+        <button type="button" data-sim-idx="${idx}" class="text-left p-3.5 rounded-2xl border transition ${idx === activeSimIndex ? 'bg-[#1B4332] text-white border-[#1B4332] shadow-sm' : 'bg-white border-slate-200 hover:border-[#1B4332]/50 text-slate-800'}">
+          <div class="text-[10px] font-bold uppercase tracking-wider ${idx === activeSimIndex ? 'text-emerald-300' : 'text-[#2D6A4F]'}">${s.tag}</div>
+          <div class="text-xs font-bold mt-1 leading-snug">${s.title}</div>
+        </button>
+      `).join('');
+    }
+
+    function selectScenario(idx) {
+      clearInterval(simTimer);
+      activeSimIndex = idx;
+      const s = SIM_SCENARIOS[idx];
+      document.getElementById('sim-active-id').textContent = s.tag;
+      document.getElementById('sim-active-title').textContent = s.title;
+      document.getElementById('sim-product-pill').textContent = s.product;
+      document.getElementById('sim-risk-score').textContent = '--';
+      document.getElementById('sim-why-matters').textContent = s.whyMatters;
+      const badge = document.getElementById('sim-verdict-badge');
+      badge.textContent = 'Ready';
+      badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+      document.getElementById('sim-transcript').innerHTML = `<p class="text-slate-500 italic">Click "Simulate Attack" to see how ${s.product} handles this scenario.</p>`;
+      document.querySelectorAll('.sim-stage').forEach(el => {
+        el.className = 'sim-stage text-center py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600';
+      });
+      renderSimList();
+    }
+
+    function playScenario(idx) {
+      selectScenario(idx);
+      const s = SIM_SCENARIOS[idx];
+      const stages = document.querySelectorAll('.sim-stage');
+      const transcript = document.getElementById('sim-transcript');
+      let step = 0;
+
+      simTimer = setInterval(() => {
+        if (step < 3) {
+          stages[step].className = 'sim-stage text-center py-2.5 px-3 rounded-xl border border-[#1B4332] bg-[#E8F3EC] text-xs font-bold text-[#1B4332]';
+        }
+        if (step === 0) {
+          transcript.innerHTML = `<div class="p-3.5 rounded-xl bg-red-50 border border-red-200/70 text-slate-800"><strong class="text-red-800">Simulated Attacker:</strong> ${s.caller}</div>`;
+        } else if (step === 1) {
+          document.getElementById('sim-risk-score').textContent = s.risk;
+        } else if (step === 2) {
+          transcript.innerHTML += `<div class="p-3.5 rounded-xl bg-[#E8F3EC] border border-[#1B4332]/20 text-[#122E22]"><strong>${s.product} Action:</strong> ${s.agent}</div>`;
+          const badge = document.getElementById('sim-verdict-badge');
+          badge.textContent = 'Attack Blocked';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-[#1B4332]';
+          clearInterval(simTimer);
+        }
+        step++;
+      }, 650);
+    }
+
+    function unlockIndividual() {
+      isLoggedIn = true;
+      document.getElementById('individual-lock-overlay').classList.add('hidden');
+      document.getElementById('user-badge').classList.remove('hidden');
+      document.getElementById('header-login-btn').classList.add('hidden');
+    }
+
+    // Event Listeners
+    document.addEventListener('click', (e) => {
+      const navBtn = e.target.closest('[data-nav]');
+      if (navBtn) navigate(navBtn.dataset.nav);
+
+      const filterBtn = e.target.closest('[data-news-filter]');
+      if (filterBtn) renderFullNews(filterBtn.dataset.newsFilter);
+
+      const wyaSecBtn = e.target.closest('[data-wya-sector]');
+      if (wyaSecBtn) {
+        activeWyaSectorIdx = Number(wyaSecBtn.dataset.wyaSector);
+        activeWyaSubIdx = 0;
+        selectedWyaProblems = new Set([0]);
+        renderWya();
+      }
+
+      const wyaSubBtn = e.target.closest('[data-wya-sub]');
+      if (wyaSubBtn) {
+        activeWyaSubIdx = Number(wyaSubBtn.dataset.wyaSub);
+        selectedWyaProblems = new Set([0]);
+        renderWya();
+      }
+
+      const wyaProbCb = e.target.closest('[data-wya-prob]');
+      if (wyaProbCb) {
+        const idx = Number(wyaProbCb.dataset.wyaProb);
+        if (wyaProbCb.checked) selectedWyaProblems.add(idx);
+        else selectedWyaProblems.delete(idx);
+        renderWya();
+      }
+
+      const reviewFilterBtn = e.target.closest('[data-review-filter]');
+      if (reviewFilterBtn) renderPeopleReviews(reviewFilterBtn.dataset.reviewFilter);
+
+      const scrollRevBtn = e.target.closest('[data-scroll-reviews]');
+      if (scrollRevBtn) {
+        navigate('home');
+        setTimeout(() => {
+          const el = document.getElementById('home-reviews-section');
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+      }
+
+      const hiwBtn = e.target.closest('[data-hiw-tab]');
+      if (hiwBtn) {
+        const tab = hiwBtn.dataset.hiwTab;
+        document.querySelectorAll('.hiw-tab-btn').forEach(b => {
+          const active = b.dataset.hiwTab === tab;
+          b.className = active
+            ? 'hiw-tab-btn px-5 py-2 rounded-lg text-sm font-semibold bg-[#1B4332] text-white transition'
+            : 'hiw-tab-btn px-5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-[#1B4332] transition';
+        });
+        document.getElementById('hiw-individuals').classList.toggle('hidden', tab !== 'individuals');
+        document.getElementById('hiw-fintech').classList.toggle('hidden', tab !== 'fintech');
+      }
+
+      const simBtn = e.target.closest('[data-sim-idx]');
+      if (simBtn) selectScenario(Number(simBtn.dataset.simIdx));
+
+      const acctBtn = e.target.closest('[data-acct-type]');
+      if (acctBtn) {
+        document.querySelectorAll('.acct-type-btn').forEach(b => {
+          const active = b === acctBtn;
+          b.className = active
+            ? 'acct-type-btn py-2 rounded-lg bg-white text-[#122E22] shadow-sm'
+            : 'acct-type-btn py-2 rounded-lg text-slate-600';
+        });
+      }
+    });
+
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      document.getElementById('mobile-nav').classList.toggle('hidden');
+    });
+
+    document.getElementById('quick-demo-unlock-btn').addEventListener('click', () => {
+      unlockIndividual();
+      showToast('Demo session unlocked. You can now scan recordings.');
+    });
+
+    document.getElementById('run-sample-scan-btn').addEventListener('click', () => {
+      document.getElementById('individual-scan-result').classList.remove('hidden');
+      document.getElementById('checks-remaining-badge').textContent = '9 Free Checks Left';
+      showToast('Sample recording scanned with ARCAS 290M.');
+    });
+
+    document.getElementById('audio-file-input').addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        document.getElementById('individual-scan-result').classList.remove('hidden');
+        showToast(`Scanned ${e.target.files.length} uploaded recording(s).`);
+      }
+    });
+
+    document.getElementById('fill-demo-btn').addEventListener('click', () => {
+      document.getElementById('org').value = 'Meridian FinTech Corp';
+      document.getElementById('email').value = 'secops@meridianfintech.com';
+      document.getElementById('contact').value = 'Priya Nair, VP Security';
+      document.getElementById('authRef').value = 'AUTH-2026-014';
+      document.getElementById('auth-confirm').checked = true;
+      document.getElementById('privacy-confirm').checked = true;
+      showToast('Demo authorization details filled.');
+    });
+
+    document.getElementById('fintech-trial-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pill = document.getElementById('trial-status-pill');
+      pill.textContent = 'Trial Active (48h Window)';
+      pill.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-200';
+      document.getElementById('trial-dashboard-desc').textContent =
+        `Authorized 48-hour trial initiated for ${document.getElementById('org').value} (${document.getElementById('authRef').value}). 12 attack scenarios queued.`;
+      showToast('48-hour Fintech Security trial activated!');
+    });
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      unlockIndividual();
+      navigate('individual');
+      showToast('Signed in to Neural Defend.');
+    });
+
+    document.getElementById('wya-select-all-btn').addEventListener('click', () => {
+      const sub = WHO_YOU_ARE_SECTORS[activeWyaSectorIdx].subcategories[activeWyaSubIdx];
+      if (selectedWyaProblems.size === sub.problems.length) {
+        selectedWyaProblems.clear();
+      } else {
+        selectedWyaProblems = new Set(sub.problems.map((_, i) => i));
+      }
+      renderWya();
+    });
+
+    document.getElementById('wya-apply-trial-btn').addEventListener('click', () => {
+      const sub = WHO_YOU_ARE_SECTORS[activeWyaSectorIdx].subcategories[activeWyaSubIdx];
+      const count = selectedWyaProblems.size;
+      if (count === 0) {
+        showToast('Please select at least one problem to solve.');
+        return;
+      }
+      document.getElementById('trial-dashboard-desc').textContent =
+        `Scoped for ${sub.name}: ${count} fraud scenario(s) queued with ${sub.solutions.map(s => s.name).join(' + ')}.`;
+      document.getElementById('fintech-trial-form').scrollIntoView({ behavior: 'smooth' });
+      showToast(`Applied ${count} problem(s) for ${sub.name} to your 48-hour trial.`);
+    });
+
+    document.getElementById('sim-play-btn').addEventListener('click', () => playScenario(activeSimIndex));
+    document.getElementById('sim-next-btn').addEventListener('click', () => {
+      selectScenario((activeSimIndex + 1) % SIM_SCENARIOS.length);
+    });
+
+    // Init
+    function updateLossCalculator() {
+      const calls = Number(document.getElementById('calc-calls').value);
+      const ticketLakhs = Number(document.getElementById('calc-ticket').value);
+      const attempts = Number(document.getElementById('calc-attempts').value);
+
+      document.getElementById('calc-calls-val').textContent = calls.toLocaleString() + ' calls';
+      document.getElementById('calc-ticket-val').textContent =
+        ticketLakhs >= 100 ? `₹${ticketLakhs} Lakhs (₹${(ticketLakhs / 100).toFixed(2)} Cr)` : `₹${ticketLakhs} Lakhs`;
+      document.getElementById('calc-attempts-val').textContent = attempts + (attempts === 1 ? ' successful breach / yr' : ' successful breaches / yr');
+
+      const exposureLakhs = ticketLakhs * attempts;
+      const savedLakhs = exposureLakhs * 0.9993;
+      const roi = savedLakhs / 20;
+
+      const fmt = (lakhs) => lakhs >= 100 ? `₹${(lakhs / 100).toFixed(2)} Cr / yr` : `₹${lakhs.toFixed(1)} Lakhs / yr`;
+      document.getElementById('calc-exposure').textContent = fmt(exposureLakhs);
+      document.getElementById('calc-savings').textContent = fmt(savedLakhs);
+      document.getElementById('calc-roi').textContent = roi.toFixed(1) + '×';
+    }
+
+    ['calc-calls', 'calc-ticket', 'calc-attempts'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateLossCalculator);
+    });
+    updateLossCalculator();
+
+    renderHomeNews();
+    renderWya();
+    renderPeopleReviews('all');
+    renderFullNews('all');
+    renderSimList();
+  </script>
+</body>
+</html>
